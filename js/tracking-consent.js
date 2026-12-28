@@ -10,6 +10,8 @@
   const identityTrackingEnabled = true;
   const lifetime = 180 * 24 * 60 * 60 * 1000;
   const pixelId = 'f975a66e-59f3-4c58-988f-c5b1d9361f9b';
+  // These pages have no tags. Keep preferences accessible without covering the forms.
+  const privacyPage = document.documentElement?.hasAttribute('data-privacy-page');
   const listeners = [];
   let storageAvailable = true;
   let choice = readChoice();
@@ -69,7 +71,7 @@
   function applyConsent() {
     if (choice?.choice === 'accept' && choice.expiresAt <= Date.now()) {
       choice = null;
-      if (banner) banner.hidden = false;
+      if (banner && !privacyPage) banner.hidden = false;
     }
     const allowed = isAllowed();
     const changed = appliedAllowed !== undefined && appliedAllowed !== allowed;
@@ -130,6 +132,7 @@
     applyConsent();
     if (banner) banner.hidden = true;
     returnFocus?.focus();
+    returnFocus = null;
   }
 
   function updateOptOutLink(link, optedOut) {
@@ -191,7 +194,7 @@
     if (event.key !== storageKey && event.key !== null) return;
     choice = readChoice();
     applyConsent();
-    if (banner) banner.hidden = choice !== null;
+    if (banner) banner.hidden = privacyPage || choice !== null;
   });
 
   function renderChoices() {
@@ -202,14 +205,14 @@
     banner.innerHTML = `
       <h2 id="tracking-consent-title">Cookie preferences</h2>
       <div class="tracking-consent-copy">
-        <p>We use cookies and similar technologies to improve your experience, analyze traffic, and support marketing and visitor identification. Tracking is on unless you opt out. We share information with Google Analytics and our visitor identification partners. Visitor identification can share website activity, names, emails, Contact messages, Trial notes and copied text, including confidential or sensitive information. You can opt out now or withdraw at any time using Privacy choices in the footer. See our <a href="/privacy-policy">Privacy Policy</a>.</p>
+        <p>We use cookies and similar technologies to improve your experience, analyze traffic, and support marketing and visitor identification. Tracking is on unless you opt out. We share information with Google Analytics and our visitor identification partners. Visitor identification can share website activity, names, emails, Contact messages, Trial notes and copied text, including confidential or sensitive information. You can opt out now or withdraw at any time using Cookie preferences in the footer. <a href="/optout">Do Not Sell or Share My Personal Information</a>. See our <a href="/privacy-policy">Privacy Policy</a>.</p>
         <p class="tracking-browser-choice" ${browserOptOut() ? '' : 'hidden'}>Your browser privacy preference keeps optional tracking off.</p>
       </div>
       <div class="tracking-consent-actions">
         <button type="button" data-tracking-choice="reject">Opt out</button>
         <button type="button" data-tracking-choice="accept">OK, got it</button>
       </div>`;
-    banner.hidden = choice !== null;
+    banner.hidden = privacyPage || choice !== null;
     document.body.appendChild(banner);
     updateChoices();
     document.addEventListener('pointerdown', carryOptOut);

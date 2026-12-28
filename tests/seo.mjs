@@ -10,6 +10,7 @@ const routes = [
   ['about.html', '/about'], ['trial.html', '/trial'], ['contact.html', '/contact'],
   ['blog.html', '/blog'], ['use-cases.html', '/use-cases'], ['case-studies.html', '/case-studies'],
   ['privacy-policy.html', '/privacy-policy'], ['terms-of-service.html', '/terms-of-service'],
+  ['optout.html', '/optout'], ['ccpa-optout.html', '/ccpa-optout'], ['privacy-choices.html', '/privacy-choices'],
   ['solutions/b2b.html', '/solutions/b2b'], ['solutions/b2c.html', '/solutions/b2c'],
   ['solutions/recruitment.html', '/solutions/recruitment'], ['solutions/nonprofit.html', '/solutions/nonprofit'],
   ['resources/anonymous-traffic-to-named-pipeline.html', '/resources/anonymous-traffic-to-named-pipeline'],
@@ -45,12 +46,12 @@ for (const [file, path] of routes) {
     }
   }
 }
-assert.equal(titles.size, 18, 'titles remain unique');
-assert.equal(descriptions.size, 18, 'descriptions remain unique');
+assert.equal(titles.size, routes.length, 'titles remain unique');
+assert.equal(descriptions.size, routes.length, 'descriptions remain unique');
 assert.ok(existsSync(new URL('../robots.txt', import.meta.url)), 'robots.txt exists');
 assert.equal(read('robots.txt').trim(), 'Sitemap: https://www.myprospects.com/sitemap.xml', 'discovery declaration does not change any crawler access policy');
 const sitemap = read('sitemap.xml');
 assert.match(sitemap, /<urlset xmlns="http:\/\/www.sitemaps.org\/schemas\/sitemap\/0.9">/);
 assert.deepEqual([...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]).sort(), routes.map(([, path]) => origin + path).sort(), 'exactly the intended canonical public pages');
 assert.doesNotMatch(sitemap, /<lastmod>|<priority>|<changefreq>/, 'no fabricated update dates or unsupported importance hints');
-console.log('seo: 18 canonical/indexable pages, unique metadata, final internal URLs, valid anchors and unchanged crawler access');
+console.log(`seo: ${routes.length} canonical/indexable pages, unique metadata, final internal URLs, valid anchors and unchanged crawler access`);

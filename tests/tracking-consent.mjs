@@ -7,7 +7,7 @@ assert.ok(existsSync(sourcePath), 'The shared consent controller must exist');
 const source = readFileSync(sourcePath, 'utf8');
 const storageKey = 'myprospects-tracking-consent-v2';
 
-function start({ pathname = '/', saved, savedKey = storageKey, globalPrivacyControl = false, storageBlocked = false, writesBlocked = false, sessionBlocked = false, sessionSaved, search = '', sdkLoaded = true, form = false, hostname = 'www.myprospects.com', protocol = 'https:', now = Date.now() } = {}) {
+function start({ privacyPage = false, pathname = '/', saved, savedKey = storageKey, globalPrivacyControl = false, storageBlocked = false, writesBlocked = false, sessionBlocked = false, sessionSaved, search = '', sdkLoaded = true, form = false, hostname = 'www.myprospects.com', protocol = 'https:', now = Date.now() } = {}) {
   const values = new Map(saved ? [[savedKey, JSON.stringify(saved)]] : []);
   const sessionValues = new Map(sessionSaved ? [['myprospects-tracking-opt-out', '1']] : []);
   const events = {};
@@ -52,6 +52,7 @@ function start({ pathname = '/', saved, savedKey = storageKey, globalPrivacyCont
   const rejectButton = { focus() {} };
   const browserNotice = {};
   const document = {
+    documentElement: { hasAttribute: name => name === 'data-privacy-page' && privacyPage },
     readyState: 'complete', visibilityState: 'visible',
     addEventListener(type, callback) { documentEvents[type] = callback; },
     querySelectorAll() { return []; },
@@ -71,7 +72,18 @@ function start({ pathname = '/', saved, savedKey = storageKey, globalPrivacyCont
   };
 }
 
+const privacy = start({ privacyPage: true, sdkLoaded: false });
+assert.equal(privacy.banner.hidden, true, 'Do not cover an untracked privacy form with the banner');
+privacy.events.storage({ key: storageKey });
+assert.equal(privacy.banner.hidden, true);
+privacy.api.showChoices();
+assert.equal(privacy.banner.hidden, false, 'Cookie preferences remain accessible on privacy pages');
+privacy.api.setChoice('reject');
+assert.equal(privacy.api.isAllowed(), false);
+assert.equal(privacy.banner.hidden, true);
+
 const current = start();
+assert.match(current.banner.innerHTML, /href="\/optout"/);
 assert.match(current.banner.innerHTML, /Cookie preferences/);
 assert.match(current.banner.innerHTML, /data-tracking-choice="reject"[^>]*>Opt out<\/button>/);
 assert.match(current.banner.innerHTML, /Tracking is on unless you opt out\./);

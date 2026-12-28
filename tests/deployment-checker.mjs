@@ -5,7 +5,7 @@ import { extname, resolve } from 'node:path';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { checkDeployment } from '../scripts/check-deployment.mjs';
-import { ROOT } from '../scripts/generate-seo.mjs';
+import { ROOT, loadPages } from '../scripts/generate-seo.mjs';
 
 const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'application/javascript', '.txt': 'text/plain', '.xml': 'application/xml', '.woff2': 'font/woff2', '.png': 'image/png' };
 let scenario = '';
@@ -39,6 +39,9 @@ const server = createServer((req, res) => {
     bytes = Buffer.from(html);
   }
   if (scenario === 'stale-discovery' && path === '/llms.txt') bytes = Buffer.from('# Stale deployment');
+  if (path === '/optout' && scenario === 'privacy-tracking') bytes = Buffer.from(bytes.toString().replace('</head>', '<script>window.gtmContainer="GTM-K3S8PSJ9";</script></head>'));
+  if (path === '/ccpa-optout' && scenario === 'privacy-script') bytes = Buffer.from(bytes.toString().replace('</head>', '<script src="https://tracking.example/script.js"></script></head>'));
+  if (path === '/privacy-choices' && scenario === 'privacy-frame') bytes = Buffer.from(bytes.toString().replace('</body>', '<iframe src="https://tracking.example/frame"></iframe></body>'));
   if (scenario === 'wrong-asset-type' && path === '/css/styles.css') res.setHeader('Content-Type', 'text/html');
   else res.setHeader('Content-Type', types[extname(file)] || 'application/octet-stream');
   res.end(bytes);
@@ -47,13 +50,14 @@ await new Promise(done => server.listen(0, '127.0.0.1', done));
 const baseUrl = `http://127.0.0.1:${server.address().port}`;
 try {
   const cliGood = await promisify(execFile)(process.execPath, ['scripts/check-deployment.mjs', '--url', baseUrl], { cwd: ROOT });
-  assert.match(cliGood.stdout, /18 pages, \d+ checks.*0 failures/);
+  const pageCount = loadPages().length;
+  assert.match(cliGood.stdout, new RegExp(`${pageCount} pages, \\d+ checks.*0 failures`));
   const beforeMalformedCLI = methods.length;
   await assert.rejects(promisify(execFile)(process.execPath, ['scripts/check-deployment.mjs', '--url'], { cwd: ROOT }), error => error.code === 1 && /Usage:/.test(error.stderr));
   assert.equal(methods.length, beforeMalformedCLI, 'malformed CLI arguments fail before requesting a deployment');
   const good = await checkDeployment({ baseUrl });
   assert.equal(good.failures.length, 0, JSON.stringify(good.failures));
-  assert.equal(good.pages, 18);
+  assert.equal(good.pages, pageCount);
   assert.ok(good.checks >= 30, 'checks all pages, discovery, shared assets and redirects');
   assert.ok(methods.every(method => method === 'GET'), 'verification performs only read-only GET requests');
   for (const name of ['header-noindex', 'meta-none']) {
@@ -65,6 +69,9 @@ try {
     ['header-noindex', /noindex/i], ['meta-none', /noindex/i], ['missing-canonical', /canonical/i], ['stale-canonical', /canonical/i], ['bad-jsonld', /JSON-LD/i],
     ['duplicate-og', /og:url/], ['disconnected-jsonld', /JSON-LD/i], ['stale-discovery', /llms\.txt/], ['missing-font', /inter-latin-variable\.woff2/],
     ['bad-redirect', /redirect/i], ['wrong-asset-type', /content.type/i],
+    ['privacy-tracking', /privacy page includes third-party tracking/i],
+    ['privacy-script', /privacy page includes a third-party script or frame/i],
+    ['privacy-frame', /privacy page includes a third-party script or frame/i],
   ]) {
     scenario = name;
     const result = await checkDeployment({ baseUrl, expectIndexable: true });

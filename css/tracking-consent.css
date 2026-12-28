@@ -120,3 +120,31 @@
     width: 100%;
   }
 }
+
+.footer .footer-description {
+  margin-top: 16px;
+  max-width: 320px;
+}
+
+.footer-privacy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 28px;
+  margin-top: 36px;
+  font-size: 14px;
+}
+
+.footer-privacy a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.footer-privacy + .footer-bottom {
+  margin-top: 18px;
+}
+
+@media (scripting: none) {
+  [data-tracking-choices] { display: none; }
+}
