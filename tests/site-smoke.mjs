@@ -117,6 +117,12 @@ assert.doesNotMatch(pricingMain, /activat|intent|interest/i, 'pricing should foc
 assert.doesNotMatch(pricingMain, /data-billing=|save 15%/i, 'pricing should present the approved monthly prices');
 assert.ok(pricing.indexOf('pricing-grid-primary') < pricing.indexOf('data-pricing-estimator'), 'plans should appear before the estimator');
 
+const phoneLink = '<a href="tel:+18007701835">1-800-770-1835</a>';
+for (const file of privacyPages) {
+  const main = read(file).match(/<main\b[\s\S]*?<\/main>/)[0];
+  assert.ok(main.split('<form')[0].includes(phoneLink), `${file}: toll-free option is available before any form`);
+}
+
 for (const [file, source] of [['optout.html', 'general'], ['ccpa-optout.html', 'ccpa']]) {
   const html = read(file);
   const form = html.match(/<form\b[\s\S]*?<\/form>/)?.[0] || '';
@@ -133,7 +139,8 @@ for (const [file, source] of [['optout.html', 'general'], ['ccpa-optout.html', '
 
 const privacyPolicy = read('privacy-policy.html');
 for (const section of ['do-not-sell-or-share', 'california-privacy-rights']) {
-  assert.ok(privacyPolicy.includes(`id="${section}"`));
+  const content = privacyPolicy.split(`id="${section}"`)[1]?.split(/<h[23]\b/)[0];
+  assert.ok(content?.includes(phoneLink), `${section}: toll-free option included in the policy`);
 }
 assert.ok(!privacyPolicy.includes('SOC 2 Type II certified'), 'privacy policy should not claim SOC 2 Type II certification');
 
