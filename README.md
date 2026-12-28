@@ -64,6 +64,8 @@ Both endpoints accept a JSON object. Malformed JSON and non-object bodies (inclu
 | `NEON_DATABASE_URL` | Preview and Production, with environment-specific values | Preferred pooled Neon connection string. `DATABASE_URL`, `POSTGRES_URL`, and common Neon integration variants are also accepted. |
 | `SLACK_WEBHOOK_URL_PREVIEW` | Preview only | Optional preview/test Slack Incoming Webhook. Preview never falls back to the production webhook. |
 | `SLACK_WEBHOOK_URL` | Production only | Optional production Slack Incoming Webhook. |
+| `OPT_OUT_DATABASE_URL` | Production only | Restricted writer for the shared Local Sphere opt-out table. |
+| `OPT_OUT_DATABASE_URL_PREVIEW` | Preview and local testing | Separate writer for an isolated Local Sphere development branch. |
 | `SLACK_OPT_OUT_WEBHOOK_URL` | Production only | Optional private opt-out alerts. |
 | `SLACK_OPT_OUT_WEBHOOK_URL_PREVIEW` | Non-production only | Optional test alerts. |
 
@@ -73,11 +75,11 @@ Database configuration is required for successful form submission. Slack is opti
 
 `/privacy-choices` links to the general form at `/optout`, the California form at `/ccpa-optout`, browser settings and the privacy contact. Both forms post one email address and a source label to `/api/optout`. Native submissions receive HTML. Enhanced submissions request JSON and turn off this site's analytics and visitor identification only after a saved receipt. The browser-only button uses the same consent controller without sending a request.
 
-Apply [the opt-out migration](db/002-create-myprospects-opt-outs.sql) to the database used by the lead forms before enabling submissions in each environment. Existing preview branches may predate the migration. Test on an isolated branch with reserved `example.com` addresses.
+Local Sphere owns the schema in `neon-local-sphere`. Both sites use one email list. Use a dedicated login with schema usage and INSERT on the email column only. The [grant script](db/002-grant-opt-out-writer.sql) assumes a restricted login provisioned separately for each branch. Production uses `main` and previews use `dev-privacy-opt-out`. Keep the connection URLs separate from lead settings. Test with reserved `example.com` addresses on the isolated branch.
 
-The API inserts a normalized email into `public.myprospects_opt_outs`. Both forms return the same receipt for new and existing addresses. Repeats preserve both timestamps. No lead is created. Optional Slack alerts run after persistence with a three-second timeout and no retries. They identify the form, new or repeat submission and test status only. They never use the lead webhook.
+The API inserts a normalized email into `public.local_sphere_opt_outs`. Both forms return the same receipt for new and existing addresses. Repeats preserve both timestamps. No lead is created. Optional Slack alerts run after persistence with a three-second timeout and no retries. They identify the form, new or repeat submission and test status only. They never use the lead webhook.
 
-**Fulfillment is manual.** Check the table even when no alert arrives. Process rows where `processed_at IS NULL` in ascending `requested_at` order. Apply suppression to matching records and relevant downstream systems, then set `processed_at` to the completion time. Retain processed rows when checking for existing opt-outs.
+**Fulfillment is manual.** Check the table even when no alert arrives. Process rows where `processed_at IS NULL` in ascending `requested_at` order. Apply suppression to matching records across both brands and relevant downstream systems, then set `processed_at` to the completion time. Retain processed rows when checking for existing opt-outs.
 
 ## Site Tracking
 

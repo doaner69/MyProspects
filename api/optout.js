@@ -1,4 +1,10 @@
-const { resolveDatabaseUrl } = require('./_lead-submissions.js');
+// Privacy requests share Local Sphere's list. Never fall back to the lead database.
+function resolveOptOutDatabaseUrl(env) {
+  const key = env.VERCEL_ENV === 'production' ? 'OPT_OUT_DATABASE_URL' : 'OPT_OUT_DATABASE_URL_PREVIEW';
+  const url = env[key]?.trim();
+  if (!url) throw new Error('Opt-out database is not configured.');
+  return url;
+}
 
 let defaultStorePromise;
 
@@ -37,9 +43,9 @@ function parsePayload(body) {
 function createOptOutStore(sql) {
   return async function saveOptOut(email) {
     const rows = await sql`
-      INSERT INTO public.myprospects_opt_outs (email)
+      INSERT INTO public.local_sphere_opt_outs (email)
       VALUES (${email})
-      ON CONFLICT (email) DO NOTHING
+      ON CONFLICT DO NOTHING
       RETURNING true
     `;
     return rows.length > 0;
@@ -49,7 +55,7 @@ function createOptOutStore(sql) {
 async function saveOptOut(email) {
   if (!defaultStorePromise) {
     defaultStorePromise = import('@neondatabase/serverless')
-      .then(({ neon }) => createOptOutStore(neon(resolveDatabaseUrl(process.env))))
+      .then(({ neon }) => createOptOutStore(neon(resolveOptOutDatabaseUrl(process.env))))
       .catch(error => {
         defaultStorePromise = undefined;
         throw error;
@@ -76,7 +82,7 @@ function buildOptOutMessage(notice) {
   const label = notice.source === 'ccpa' ? 'California (CCPA)' : 'General';
   const type = notice.isNew ? 'New request' : 'Repeat request';
   return {
-    text: `${notice.isTest ? '[TEST] ' : ''}MyProspects opt-out — ${label} — ${type}. Check the MyProspects opt-out table for processing.`,
+    text: `${notice.isTest ? '[TEST] ' : ''}MyProspects opt-out — ${label} — ${type}. Check the shared Local Sphere opt-out list for processing.`,
   };
 }
 
@@ -157,6 +163,7 @@ function createHandler(dependencies = {}) {
 
 module.exports = createHandler();
 module.exports.createHandler = createHandler;
+module.exports.resolveOptOutDatabaseUrl = resolveOptOutDatabaseUrl;
 module.exports.createOptOutStore = createOptOutStore;
 module.exports.notifyOptOut = notifyOptOut;
 module.exports.resolveOptOutWebhook = resolveOptOutWebhook;

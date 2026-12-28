@@ -131,6 +131,13 @@ assert.equal(result.statusCode, 200, 'notification failures must preserve a save
 assert.deepEqual(result.body, { status: 'received' });
 assert.doesNotMatch(JSON.stringify(warnings), /private@example\.com|DATABASE_SECRET|WEBHOOK_SECRET/);
 
+const db = { OPT_OUT_DATABASE_URL: 'shared-production', OPT_OUT_DATABASE_URL_PREVIEW: 'isolated-preview' };
+assert.equal(optout.resolveOptOutDatabaseUrl({ ...db, VERCEL_ENV: 'production' }), 'shared-production');
+assert.equal(optout.resolveOptOutDatabaseUrl({ ...db, VERCEL_ENV: 'preview' }), 'isolated-preview');
+assert.equal(optout.resolveOptOutDatabaseUrl(db), 'isolated-preview');
+assert.throws(() => optout.resolveOptOutDatabaseUrl({ OPT_OUT_DATABASE_URL: 'live', DATABASE_URL: 'leads' }));
+assert.throws(() => optout.resolveOptOutDatabaseUrl({ VERCEL_ENV: 'production', NEON_DATABASE_URL: 'leads', OPT_OUT_DATABASE_URL_PREVIEW: 'preview' }));
+
 const queries = [];
 const store = optout.createOptOutStore(async (parts, ...values) => {
   queries.push({ text: parts.join('?'), values });
@@ -140,8 +147,8 @@ assert.equal(await store('person@example.com'), true);
 assert.equal(await store('person@example.com'), false);
 assert.equal(queries.length, 2);
 for (const query of queries) {
-  assert.match(query.text, /INSERT INTO public\.myprospects_opt_outs \(email\)/);
-  assert.match(query.text, /ON CONFLICT \(email\) DO NOTHING/);
+  assert.match(query.text, /INSERT INTO public\.local_sphere_opt_outs \(email\)/);
+  assert.match(query.text, /ON CONFLICT DO NOTHING/);
   assert.deepEqual(query.values, ['person@example.com']);
   assert.doesNotMatch(query.text, /UPDATE|DELETE|CREATE|myprospects_leads|requested_at|processed_at/i);
   assert.doesNotMatch(query.text, /person@example\.com/, 'addresses must be SQL parameters');

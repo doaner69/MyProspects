@@ -78,7 +78,7 @@ The free-trial flow collects contact details, company, website, use case, traffi
 - Trial request API: `api/trial-request.js`
 - Contact request API: `api/contact-request.js`
 - Shared persistence and Slack notification pipeline: `api/_lead-submissions.js`
-- [Privacy request handling](README.md#privacy-requests) uses `js/privacy.js`, `api/optout.js` and `db/002-create-myprospects-opt-outs.sql`.
+- [Privacy request handling](README.md#privacy-requests) uses `js/privacy.js`, `api/optout.js` and `db/002-grant-opt-out-writer.sql`.
 - Lead schema: `db/001-create-myprospects-leads.sql`
 - Generated visual assets: `assets/images/subpages/`
 - Responsive homepage artwork: `assets/images/optimized/`; originals preserved, rebuilt by `scripts/optimize-home-images.py`
