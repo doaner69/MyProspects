@@ -13,7 +13,9 @@ const pages = [
   'solutions/nonprofit.html', 'resources/anonymous-traffic-to-named-pipeline.html',
   'resources/on-domain-and-off-domain-intent.html', 'resources/activating-known-audiences.html',
   'privacy-policy.html', 'terms-of-service.html',
+  'optout.html', 'ccpa-optout.html', 'privacy-choices.html',
 ];
+const privacyPages = new Set(['optout.html', 'ccpa-optout.html', 'privacy-choices.html']);
 
 for (const page of pages) {
   const html = read(page);
@@ -27,18 +29,28 @@ for (const page of pages) {
   assert.ok(!html.includes('cdnjs.cloudflare.com/ajax/libs/gsap'), `${page} should not load unused GSAP`);
   assert.ok(!html.includes('G-SQY7W3M8FR'), `${page} must remove the old GA4 destination`);
   assert.ok(!html.includes('googletagmanager.com/gtag/js'), `${page} must initialize GA4 only through GTM`);
-  assert.equal((html.match(/GTM-K3S8PSJ9/g) || []).length, 2, `${page} needs one GTM loader and one fallback`);
-  const consentPosition = html.indexOf('/js/tracking-consent.js?v=20261016-optout');
-  const gtmPosition = html.indexOf('<!-- Google Tag Manager -->');
-  assert.ok(consentPosition > html.indexOf('<head>') && consentPosition < gtmPosition, `${page} must establish consent before GTM loads`);
-  assert.ok(html.includes('<script src="/js/tracking-consent.js?v=20261016-optout"></script>'), `${page} must establish consent synchronously`);
-  assert.match(html, /<body\b[^>]*>\s*<!-- Google Tag Manager \(noscript\) -->/, `${page} needs the GTM fallback at the start of its body`);
+  const consentPosition = html.indexOf('/js/tracking-consent.js?v=20261228-privacy');
+  assert.ok(consentPosition > html.indexOf('<head>') && consentPosition < html.indexOf('</head>'), `${page} must establish consent in the head`);
+  assert.ok(html.includes('<script src="/js/tracking-consent.js?v=20261228-privacy"></script>'), `${page} must establish consent synchronously`);
+  if (privacyPages.has(page)) {
+    assert.match(html, /<html[^>]*data-privacy-page/, 'Keep privacy controls available without an automatic banner');
+    assert.match(html, /<script src="\/js\/privacy\.js"/);
+    assert.match(html, /form-action 'self'/);
+    assert.doesNotMatch(html, /GTM-|googletagmanager\.com|google-analytics\.com|pixel\.localsphere\.com/i, `${page} must exclude third-party tracking`);
+    for (const [, ref] of html.matchAll(/<(?:script|iframe)\b[^>]*\bsrc="([^"]+)"/g)) {
+      assert.equal(new URL(ref, 'https://www.myprospects.com').origin, 'https://www.myprospects.com', `${page} must use only first-party scripts and frames`);
+    }
+  } else {
+    assert.equal((html.match(/GTM-K3S8PSJ9/g) || []).length, 2, `${page} needs one GTM loader and one fallback`);
+    assert.ok(consentPosition < html.indexOf('<!-- Google Tag Manager -->'), `${page} must establish consent before GTM loads`);
+    assert.match(html, /<body\b[^>]*>\s*<!-- Google Tag Manager \(noscript\) -->/, `${page} needs the GTM fallback at the start of its body`);
+  }
   if (/<form\b|<textarea\b/i.test(html)) {
-    assert.ok(['contact.html', 'trial.html'].includes(page), `${page} introduces a form requiring a collection review`);
+    assert.ok(['contact.html', 'trial.html', 'optout.html', 'ccpa-optout.html'].includes(page), `${page} introduces a form requiring a collection review`);
   }
 }
 
-const marketingPages = pages.filter((page) => !['privacy-policy.html', 'terms-of-service.html'].includes(page));
+const marketingPages = pages.filter((page) => !privacyPages.has(page) && !['privacy-policy.html', 'terms-of-service.html'].includes(page));
 for (const page of marketingPages) {
   const html = read(page);
   assert.ok(html.includes('Start Your Free Trial'), `${page} should present the primary CTA`);
@@ -105,7 +117,24 @@ assert.doesNotMatch(pricingMain, /activat|intent|interest/i, 'pricing should foc
 assert.doesNotMatch(pricingMain, /data-billing=|save 15%/i, 'pricing should present the approved monthly prices');
 assert.ok(pricing.indexOf('pricing-grid-primary') < pricing.indexOf('data-pricing-estimator'), 'plans should appear before the estimator');
 
+for (const [file, source] of [['optout.html', 'general'], ['ccpa-optout.html', 'ccpa']]) {
+  const html = read(file);
+  const form = html.match(/<form\b[\s\S]*?<\/form>/)?.[0] || '';
+  assert.match(form, /action="\/api\/optout" method="post"/, 'Native requests must post directly to the privacy endpoint');
+  assert.match(form, /type="email"[^>]*required/);
+  assert.ok(form.includes(`name="source" value="${source}"`));
+  assert.deepEqual([...form.matchAll(/name="([^"]+)"/g)].map(match => match[1]).sort(), ['email', 'source']);
+  assert.match(html, /id="what-happens-next"/);
+  assert.match(html, /opt-out list/);
+  assert.match(html, /unsubscribe link/);
+  assert.match(html, /mailto:adops@localsphere\.com/);
+  assert.match(html, /id="browser-optout"/, 'The browser-only option requires no email');
+}
+
 const privacyPolicy = read('privacy-policy.html');
+for (const section of ['do-not-sell-or-share', 'california-privacy-rights']) {
+  assert.ok(privacyPolicy.includes(`id="${section}"`));
+}
 assert.ok(!privacyPolicy.includes('SOC 2 Type II certified'), 'privacy policy should not claim SOC 2 Type II certification');
 
 const terms = read('terms-of-service.html');

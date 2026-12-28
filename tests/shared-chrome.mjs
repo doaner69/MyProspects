@@ -14,9 +14,12 @@ for (const page of pages) {
   }
   assert.ok(footer.includes('data-tracking-choices'), `${page.file}: privacy choices retained`);
   assert.ok(footer.includes('href="/privacy-policy"'), `${page.file}: privacy policy in initial footer`);
+  for (const path of ['/optout', '/ccpa-optout', '/privacy-choices']) {
+    assert.ok(footer.includes(`href="${path}"`), `${page.file}: ${path} discoverable without JS`);
+  }
   assert.ok(nav.includes('src="/assets/images/myprospects-logo.png"'), `${page.file}: nested logo paths remain correct`);
   assert.equal((html.match(/id="site-nav"/g) || []).length, 1, `${page.file}: one navigation`);
   assert.equal((html.match(/id="site-footer"/g) || []).length, 1, `${page.file}: one footer`);
   assert.doesNotMatch(nav, /id="mobile-site-menu"[^>]*aria-hidden="true"/, `${page.file}: no-JS menu is accessible`);
 }
-console.log('shared-chrome: all 18 initial HTML pages expose navigation, four audiences, privacy controls and correct nested assets');
+console.log(`shared-chrome: all ${pages.length} initial HTML pages expose navigation, four audiences, privacy controls and correct nested assets`);

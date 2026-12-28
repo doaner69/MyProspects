@@ -62,7 +62,7 @@ export const FOOTER_HTML = `
           <a href="/" class="brand-wordmark footer-logo" aria-label="MyProspects home">
             <img src="/assets/images/myprospects-logo.png" width="961" height="231" alt="MyProspects">
           </a>
-          <p style="margin-top:16px;max-width:320px;">Person-level visitor identity resolution and buyer intent data for B2B, B2C, recruitment, and nonprofit teams.</p>
+          <p class="footer-description">Person-level visitor identity resolution and buyer intent data for B2B, B2C, recruitment, and nonprofit teams.</p>
           <div class="footer-badges">
             <span class="badge">Person-level identity</span>
             <span class="badge">Privacy-first activation</span>
@@ -107,9 +107,14 @@ export const FOOTER_HTML = `
           </ul>
         </div>
       </div>
+      <nav class="footer-privacy" aria-label="Privacy">
+        <a href="/privacy-choices">Your privacy choices</a>
+        <a href="/optout">Do Not Sell or Share My Personal Information</a>
+        <a href="/ccpa-optout">California opt-out (CCPA)</a>
+        <button type="button" class="tracking-choices-button" data-tracking-choices>Cookie preferences</button>
+      </nav>
       <div class="footer-bottom">
         <span>© 2026 Local Sphere. All rights reserved.</span>
-        <button type="button" class="tracking-choices-button" data-tracking-choices>Privacy choices</button>
         <span>A Local Sphere product</span>
       </div>
     </div>

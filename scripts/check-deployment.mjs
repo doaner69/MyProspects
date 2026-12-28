@@ -71,6 +71,12 @@ export async function checkDeployment({ baseUrl = ORIGIN, root = ROOT, timeoutMs
       const html = bytes.toString();
       const head = html.match(/<head\b[^>]*>([\s\S]*?)<\/head>/i)?.[1];
       requireCondition(head, 'missing HTML head');
+      if (['/optout', '/ccpa-optout', '/privacy-choices'].includes(page.path)) {
+        requireCondition(!/GTM-|googletagmanager\.com|google-analytics\.com|pixel\.localsphere\.com/i.test(html), 'privacy page includes third-party tracking');
+        for (const tag of [...tags(html, 'script'), ...tags(html, 'iframe')].filter(tag => tag.src)) {
+          requireCondition(new URL(tag.src, ORIGIN + page.path).origin === ORIGIN, 'privacy page includes a third-party script or frame');
+        }
+      }
       const canonical = tags(head, 'link').filter(tag => tag.rel === 'canonical');
       requireCondition(canonical.length === 1 && canonical[0].href === ORIGIN + page.path, 'missing, duplicate or stale canonical URL');
       const og = tags(head, 'meta').filter(tag => tag.property === 'og:url');
