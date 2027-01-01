@@ -117,7 +117,7 @@ for (const json of [true, false]) {
   assert.doesNotMatch(result.rawBody, /private@example\.com|DATABASE_SECRET/);
   if (json) assert.deepEqual(result.body, { status: 'unavailable' });
   else {
-    assert.match(result.body, /mailto:adops@localsphere.com/);
+    assert.match(result.body, /mailto:privacy@localsphere.com/);
     assert.match(result.body, /href="\/ccpa-optout"/);
   }
 }

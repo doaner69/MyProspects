@@ -3,6 +3,16 @@
   "trailingSlash": false,
   "redirects": [
     {
+      "source": "/restrictedindustries",
+      "destination": "/restricted-industries",
+      "permanent": true
+    },
+    {
+      "source": "/restrictedindustries.html",
+      "destination": "/restricted-industries",
+      "permanent": true
+    },
+    {
       "source": "/demo",
       "destination": "/contact",
       "permanent": true

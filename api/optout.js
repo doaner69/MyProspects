@@ -109,7 +109,7 @@ function receiptHtml(status, source) {
     ? 'We’ve recorded your request for processing. You don’t need to submit it again for this address.'
     : status === 'invalid'
       ? 'Return to the form and enter one valid email address.'
-      : 'Please try again or email <a href="mailto:adops@localsphere.com">adops@localsphere.com</a> for help.';
+      : 'Please try again or email <a href="mailto:privacy@localsphere.com">privacy@localsphere.com</a> for help.';
   return `<!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>${heading} — MyProspects</title>
 <style>body{margin:0;background:#f6fbff;color:#07162e;font:1rem/1.65 system-ui,sans-serif}main{max-width:44rem;margin:10vh auto;padding:2rem}h1{font-size:clamp(1.75rem,5vw,2.5rem);line-height:1.2}a{color:#0065cf;text-underline-offset:3px}nav{display:flex;gap:1rem;flex-wrap:wrap;margin-top:2rem}.brand{font-weight:800;letter-spacing:.03em}a:focus-visible{outline:3px solid #0675e8;outline-offset:4px}</style></head>

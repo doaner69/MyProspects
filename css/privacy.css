@@ -76,6 +76,12 @@
 .privacy #email-error { color: #a01c38; }
 .privacy #receipt h3, .privacy #browser-status { color: #096749; }
 
+.privacy blockquote {
+  margin: 1rem 0;
+  padding-left: 1rem;
+  border-left: 3px solid var(--line-strong);
+}
+
 @media (max-width: 600px) {
   .privacy { padding: 106px 0 56px; }
   .privacy-fields .btn { width: 100%; }

@@ -53,7 +53,7 @@
       }
       if (!response.ok || result.status !== 'received') throw new Error();
     } catch {
-      error.textContent = 'We couldn’t confirm your request. Try again or email adops@localsphere.com.';
+      error.textContent = 'We couldn’t confirm your request. Try again or email privacy@localsphere.com.';
       return;
     } finally {
       submit.disabled = false;

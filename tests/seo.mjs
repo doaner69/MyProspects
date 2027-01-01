@@ -10,6 +10,9 @@ const routes = [
   ['about.html', '/about'], ['trial.html', '/trial'], ['contact.html', '/contact'],
   ['blog.html', '/blog'], ['use-cases.html', '/use-cases'], ['case-studies.html', '/case-studies'],
   ['privacy-policy.html', '/privacy-policy'], ['terms-of-service.html', '/terms-of-service'],
+  ['dpa.html', '/dpa'],
+  ['restricted-industries.html', '/restricted-industries', false],
+  ['terms-of-service-2026-04-09.html', '/terms-of-service-2026-04-09', false],
   ['optout.html', '/optout'], ['ccpa-optout.html', '/ccpa-optout'], ['privacy-choices.html', '/privacy-choices'],
   ['solutions/b2b.html', '/solutions/b2b'], ['solutions/b2c.html', '/solutions/b2c'],
   ['solutions/recruitment.html', '/solutions/recruitment'], ['solutions/nonprofit.html', '/solutions/nonprofit'],
@@ -24,7 +27,7 @@ const discovered = ['', 'solutions/', 'resources/'].flatMap(directory => readdir
 assert.deepEqual(discovered.sort(), routes.map(([file]) => file).sort(), 'new public HTML must join the explicit SEO contract');
 const titles = new Set();
 const descriptions = new Set();
-for (const [file, path] of routes) {
+for (const [file, path, indexable = true] of routes) {
   const html = read(file);
   const head = html.match(/<head\b[^>]*>([\s\S]*?)<\/head>/i)[1];
   const canonicals = [...head.matchAll(/<link\b[^>]*rel="canonical"[^>]*href="([^"]+)"[^>]*>/g)];
@@ -32,7 +35,8 @@ for (const [file, path] of routes) {
   titles.add(head.match(/<title>([\s\S]*?)<\/title>/i)[1]);
   descriptions.add(head.match(/<meta\b[^>]*name="description"[^>]*content="([^"]+)"/i)[1]);
   assert.equal((html.match(/<h1\b/g) || []).length, 1, `${file}: one primary heading`);
-  assert.doesNotMatch(head, /(?:noindex|nofollow|nosnippet)/i, `${file}: intended public content remains indexable`);
+  if (!indexable) assert.match(head, /<meta name="robots" content="noindex">/);
+  else assert.doesNotMatch(head, /(?:noindex|nofollow|nosnippet)/i, `${file}: intended public content remains indexable`);
   const ids = new Set([...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]));
   for (const [, href] of html.matchAll(/<a\b[^>]*\bhref="([^"]+)"/g)) {
     if (/^(?:mailto:|tel:)/.test(href)) continue;
@@ -52,6 +56,6 @@ assert.ok(existsSync(new URL('../robots.txt', import.meta.url)), 'robots.txt exi
 assert.equal(read('robots.txt').trim(), 'Sitemap: https://www.myprospects.com/sitemap.xml', 'discovery declaration does not change any crawler access policy');
 const sitemap = read('sitemap.xml');
 assert.match(sitemap, /<urlset xmlns="http:\/\/www.sitemaps.org\/schemas\/sitemap\/0.9">/);
-assert.deepEqual([...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]).sort(), routes.map(([, path]) => origin + path).sort(), 'exactly the intended canonical public pages');
+assert.deepEqual([...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]).sort(), routes.filter(([, , indexable = true]) => indexable).map(([, path]) => origin + path).sort(), 'exactly the intended canonical public pages');
 assert.doesNotMatch(sitemap, /<lastmod>|<priority>|<changefreq>/, 'no fabricated update dates or unsupported importance hints');
-console.log(`seo: ${routes.length} canonical/indexable pages, unique metadata, final internal URLs, valid anchors and unchanged crawler access`);
+console.log(`seo: ${routes.length} canonical pages with expected indexability, unique metadata, final internal URLs, valid anchors and unchanged crawler access`);
