@@ -17,7 +17,8 @@
 - [Your privacy choices — MyProspects](https://www.myprospects.com/privacy-choices): Manage how MyProspects uses your personal information, change tracking preferences for this browser, or request access, correction or deletion.
 - [Do Not Sell or Share My Personal Information — MyProspects](https://www.myprospects.com/optout): Ask MyProspects to stop selling or sharing personal information linked to your email address, or opt out on this browser without an email.
 - [California privacy opt-out (CCPA) — MyProspects](https://www.myprospects.com/ccpa-optout): California residents can ask MyProspects to stop selling or sharing personal information associated with an email address. No account is required.
-- [Terms of Service — MyProspects](https://www.myprospects.com/terms-of-service): MyProspects Terms of Service — usage terms, subscription terms, and disclaimers for the MyProspects identity resolution platform.
+- [Terms of Service — MyProspects](https://www.myprospects.com/terms-of-service): Read the current April 9, 2026 MyProspects Terms of Service and the upcoming Terms scheduled for January 15, 2027.
+- [Data Processing Addendum — MyProspects](https://www.myprospects.com/dpa): Review the upcoming MyProspects Data Processing Addendum, Exhibit A to the Terms scheduled for January 15, 2027.
 - [B2B Visitor Identity and Intent — MyProspects](https://www.myprospects.com/solutions/b2b): Identify B2B website visitors, add account and intent context, and activate high-value buying groups across sales and marketing.
 - [B2C Products and Services Identity — MyProspects](https://www.myprospects.com/solutions/b2c): Recognize high-value B2C product and service research, build known audiences, and coordinate timely engagement.
 - [Recruitment Visitor Identity — MyProspects](https://www.myprospects.com/solutions/recruitment): Identify careers visitors, understand role interest, and route timely candidate signals into recruiting workflows.

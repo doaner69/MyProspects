@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -6,13 +7,14 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const read = (path) => readFileSync(join(root, path), 'utf8');
 
+const legalPages = ['privacy-policy.html', 'terms-of-service.html', 'terms-of-service-2026-04-09.html', 'dpa.html', 'restricted-industries.html'];
 const pages = [
   'index.html', 'product.html', 'pricing.html', 'about.html', 'contact.html',
   'use-cases.html', 'case-studies.html', 'blog.html', 'trial.html',
   'solutions/b2b.html', 'solutions/b2c.html', 'solutions/recruitment.html',
   'solutions/nonprofit.html', 'resources/anonymous-traffic-to-named-pipeline.html',
   'resources/on-domain-and-off-domain-intent.html', 'resources/activating-known-audiences.html',
-  'privacy-policy.html', 'terms-of-service.html',
+  ...legalPages,
   'optout.html', 'ccpa-optout.html', 'privacy-choices.html',
 ];
 const privacyPages = new Set(['optout.html', 'ccpa-optout.html', 'privacy-choices.html']);
@@ -34,7 +36,7 @@ for (const page of pages) {
   assert.ok(html.includes('<script src="/js/tracking-consent.js?v=20261228-privacy"></script>'), `${page} must establish consent synchronously`);
   if (privacyPages.has(page)) {
     assert.match(html, /<html[^>]*data-privacy-page/, 'Keep privacy controls available without an automatic banner');
-    assert.match(html, /<script src="\/js\/privacy\.js"/);
+    assert.match(html, /<script src="\/js\/privacy\.js\?v=20270101"/);
     assert.match(html, /form-action 'self'/);
     assert.doesNotMatch(html, /GTM-|googletagmanager\.com|google-analytics\.com|pixel\.localsphere\.com/i, `${page} must exclude third-party tracking`);
     for (const [, ref] of html.matchAll(/<(?:script|iframe)\b[^>]*\bsrc="([^"]+)"/g)) {
@@ -50,7 +52,7 @@ for (const page of pages) {
   }
 }
 
-const marketingPages = pages.filter((page) => !privacyPages.has(page) && !['privacy-policy.html', 'terms-of-service.html'].includes(page));
+const marketingPages = pages.filter((page) => !privacyPages.has(page) && !legalPages.includes(page));
 for (const page of marketingPages) {
   const html = read(page);
   assert.ok(html.includes('Start Your Free Trial'), `${page} should present the primary CTA`);
@@ -133,7 +135,7 @@ for (const [file, source] of [['optout.html', 'general'], ['ccpa-optout.html', '
   assert.match(html, /id="what-happens-next"/);
   assert.match(html, /opt-out list/);
   assert.match(html, /unsubscribe link/);
-  assert.match(html, /mailto:adops@localsphere\.com/);
+  assert.match(html, /mailto:privacy@localsphere\.com/);
   assert.match(html, /id="browser-optout"/, 'The browser-only option requires no email');
 }
 
@@ -145,9 +147,49 @@ for (const section of ['do-not-sell-or-share', 'california-privacy-rights']) {
 assert.ok(!privacyPolicy.includes('SOC 2 Type II certified'), 'privacy policy should not claim SOC 2 Type II certification');
 
 const terms = read('terms-of-service.html');
-assert.ok(terms.includes('href="https://myprospects.com">myprospects.com</a>'), 'terms should link to the current MyProspects domain');
-assert.ok(terms.includes('laws of the State of Florida'), 'terms should identify Florida as the governing state');
-assert.ok(terms.includes('mailto:steve@localsphere.com">steve@localsphere.com</a>'), 'terms should use the current legal contact email');
+assert.ok(terms.includes('href="/pricing">myprospects.com</a>'), 'terms should link to the current MyProspects domain');
+assert.ok(terms.includes('Florida law governs these Terms'), 'terms should identify Florida as the governing state');
+assert.ok(terms.includes('mailto:legal@localsphere.com">legal@localsphere.com</a>'), 'terms should use the current legal contact email');
+
+const dpa = read('dpa.html');
+for (const [document, count] of [[terms, 25], [dpa, 15]]) {
+  const article = document.match(/<article>([\s\S]*?)<\/article>/)[1];
+  assert.match(article, /Effective Date: January 15, 2027\s+· Last Updated: January 1, 2027/);
+  assert.doesNotMatch(document, /\[link\]|\[sub-processor URL\]|DRAFT v|counsel note|changed in v\d/i);
+  assert.deepEqual([...article.matchAll(/<h2 id="section-(\d+)"/g)].map(match => Number(match[1])),
+    Array.from({ length: count }, (_, index) => index + 1));
+  const ids = [...article.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
+  assert.equal(new Set(ids).size, ids.length, 'every legal anchor is unique');
+}
+assert.match(terms, /id="section-8-2".*\n[^\n]*href="\/dpa">Exhibit A/);
+assert.match(terms, /id="section-8-3".*\n[^\n]*href="\/dpa#annex-3"/);
+assert.match(terms, /href="\/privacy-choices#model-notice"/);
+assert.match(terms, /id="section-5-2-13".*href="\/restricted-industries"/);
+assert.match(terms, /id="section-10-1a"/);
+assert.deepEqual([...terms.matchAll(/<ol>([\s\S]*?)<\/ol>/g)].map(match => match[1].match(/<li /g).length), [6, 13, 8, 6]);
+assert.match(dpa, /id="section-8-1".*\n[^\n]*href="#annex-3"/);
+assert.deepEqual([...dpa.matchAll(/<h2 id="annex-(\d+)"/g)].map(match => match[1]), ['1', '2', '3']);
+assert.deepEqual([...dpa.matchAll(/<tbody>([\s\S]*?)<\/tbody>/g)].map(match => match[1].match(/<tr>/g).length), [11, 10]);
+assert.equal(dpa.match(/<li id="annex-2-/g).length, 17);
+
+const archive = read('terms-of-service-2026-04-09.html').match(/<main\b[\s\S]*?<\/main>/)[0];
+// Exact main from the April 9 agreement on www.myprospects.com (58d798e).
+assert.equal(createHash('sha256').update(archive).digest('hex'), '79f56e554e66869b536dbb60fb6c13dd1d6f26982feda54cab1b313c3970d446');
+for (const document of [terms, dpa]) {
+  const status = document.split('<article>')[0].split('<aside class="legal-status">')[1];
+  assert.match(status, /Upcoming.*January 15, 2027.*required 14-day notice/);
+  assert.match(status, /href="\/terms-of-service-2026-04-09">Read the current Terms of Service · April 9, 2026/);
+}
+assert.ok(terms.lastIndexOf('href="/terms-of-service-2026-04-09"') > terms.indexOf('</article>'));
+assert.match(read('terms-of-service-2026-04-09.html'), /Currently in effect · April 9, 2026.*href="\/terms-of-service">View upcoming/);
+const availability = read('restricted-industries.html').match(/<main\b[\s\S]*?<\/main>/)[0];
+assert.match(availability, /industry list is currently unavailable.*mailto:legal@localsphere\.com/);
+assert.doesNotMatch(availability, /draft|pending approval|<li\b|<h2\b|<table\b/i);
+assert.match(read('privacy-choices.html'), /id="model-notice">\s*<h2>Example privacy notice/);
+for (const file of [...privacyPages, 'privacy-policy.html', 'api/optout.js', 'js/privacy.js']) {
+  assert.doesNotMatch(read(file), /adops@localsphere\.com/i);
+  assert.ok(read(file).includes('privacy@localsphere.com'), file);
+}
 
 const trial = read('trial.html');
 for (const field of ['firstName', 'lastName', 'workEmail', 'company', 'website', 'useCase', 'monthlyTraffic', 'consent', 'website_confirm']) {
@@ -185,6 +227,9 @@ for (const file of ['api/contact-request.js', 'api/trial-request.js', 'api/_lead
 }
 
 const redirects = JSON.parse(read('vercel.json')).redirects;
+for (const source of ['/restrictedindustries', '/restrictedindustries.html']) {
+  assert.ok(redirects.some(route => route.source === source && route.destination === '/restricted-industries' && route.permanent));
+}
 for (const source of ['/demo', '/demo.html']) {
   assert.ok(redirects.some((redirect) => redirect.source === source && redirect.destination === '/contact' && redirect.permanent), `${source} should permanently redirect to Contact`);
 }
